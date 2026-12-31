@@ -1,0 +1,787 @@
+<!--
+  ========================================================
+  PROJECT UAS PEMROGRAMAN WEB: KOPI BINGUNG
+  Fitur Utama:
+  1. Banner Promo Otomatis Tanggal 11 & 12 (Diskon 50%)
+  2. Navigasi Sticky, Search Real-Time & Drawer Keranjang
+  3. Filter Kategori Menu & Modal Detail Produk Dinamis
+  4. Checkout Terintegrasi WhatsApp
+  5. Database Pesanan (Supabase Cloud + Fallback LocalStorage)
+  6. Form Kontak Tervalidasi & Notifikasi Toast
+  ========================================================
+-->
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Kopi Bingung - Kedai kopi pilihan di Kecamatan Proppo, Pamekasan. Nikmati espresso, latte, hingga biji kopi Nusantara."
+    />
+    <title>Kopi Bingung — Kedai Kopi Nusantara</title>
+
+        <!-- [FITUR: WAJIB LOGIN] -->
+    <script>
+      if (
+        !localStorage.getItem('kopi_bingung_customer_v1') &&
+        localStorage.getItem('kopi_bingung_admin_v1') !== 'true'
+      ) {
+        window.location.replace('login.html');
+      }
+    </script>
+
+    <!-- [FITUR: FONT] Google Fonts (Playfair Display untuk judul, Poppins untuk isi) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- [FITUR: IKON] Library Feather Icons untuk ikon antarmuka -->
+    <script src="https://unpkg.com/feather-icons"></script>
+
+    <!-- [FITUR: DATABASE CLOUD] Library Supabase JS v2 untuk koneksi database online -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- [FITUR: STYLING] File CSS utama project -->
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <!-- [FITUR: NAVIGASI] Navbar fixed dengan logo, menu halaman, search, database, keranjang & hamburger -->
+    <nav class="navbar" id="navbar">
+      <a href="#home" class="navbar-logo">Kopi<span> Bingung</span>.</a>
+
+      <div class="navbar-nav" id="navbar-nav">
+        <a href="#home" class="active">Home</a>
+        <a href="#about">Tentang Kami</a>
+        <a href="#menu">Menu</a>
+        <a href="#products">Produk</a>
+        <a href="#track">Lacak</a>
+        <a href="#reviews">Ulasan</a>
+        <a href="#contact">Kontak</a>
+      </div>
+
+      <div class="navbar-extra">
+        <a href="#" id="search-button" aria-label="Cari menu atau produk">
+          <i data-feather="search"></i>
+        </a>
+        <a
+          href="#"
+          id="orders-db-button"
+          class="nav-icon-btn"
+          aria-label="Buka database pesanan masuk"
+          title="Database Pesanan (Supabase)"
+        >
+          <i data-feather="database"></i>
+          <span class="nav-badge nav-badge-dark" id="orders-badge">0</span>
+        </a>
+        <a
+          href="#"
+          id="shopping-cart-button"
+          class="nav-icon-btn"
+          aria-label="Buka keranjang belanja"
+          title="Keranjang Belanja"
+        >
+          <i data-feather="shopping-cart"></i>
+          <span class="nav-badge" id="cart-badge">0</span>
+        </a>
+        <a href="#" id="account-button" aria-label="Akun Pelanggan & Admin" title="Akun (Pelanggan / Admin)">
+          <i data-feather="user" id="account-icon"></i>
+        </a>
+        <a href="#" id="theme-toggle" aria-label="Ganti tema gelap atau terang" title="Dark Mode">
+          <i data-feather="moon" id="theme-icon"></i>
+        </a>
+        <a href="#" id="hamburger-menu" aria-label="Buka menu navigasi">
+          <i data-feather="menu"></i>
+        </a>
+      </div>
+
+      <!-- [FITUR: PENCARIAN REAL-TIME] Kolom pencarian untuk memfilter menu & produk biji kopi -->
+      <div class="search-form" id="search-form">
+        <input
+          type="search"
+          id="search-box"
+          placeholder="Cari espresso, latte, atau biji kopi..."
+          autocomplete="off"
+        />
+        <button type="button" id="search-clear" class="search-clear" aria-label="Hapus pencarian">
+          <i data-feather="x"></i>
+        </button>
+        <label for="search-box"><i data-feather="search"></i></label>
+      </div>
+      <!-- Search Form end -->
+
+      <!-- [FITUR: KERANJANG BELANJA] Panel drawer keranjang dengan qty (+/-), hapus item, subtotal, diskon 50% & total -->
+      <aside class="shopping-cart" id="shopping-cart" aria-label="Keranjang Belanja">
+        <div class="cart-header">
+          <h3>Keranjang Pesanan</h3>
+          <button type="button" id="close-cart" class="icon-btn" aria-label="Tutup keranjang">
+            <i data-feather="x"></i>
+          </button>
+        </div>
+
+        <div class="cart-items" id="cart-items">
+          <!-- Dirender dinamis oleh js/script.js -->
+        </div>
+
+        <div class="cart-footer" id="cart-footer">
+          <div class="cart-breakdown">
+            <div class="cart-sub-row">
+              <span>Subtotal</span>
+              <span id="cart-subtotal">Rp 0</span>
+            </div>
+            <div class="cart-sub-row cart-discount-row" id="cart-discount-row" hidden>
+              <span>Diskon 50% (Promo Tgl 11–12)</span>
+              <span id="cart-discount">-Rp 0</span>
+            </div>
+          </div>
+          <div class="cart-total-row">
+            <span>Total</span>
+            <strong id="cart-total">Rp 0</strong>
+          </div>
+          <div class="cart-actions">
+            <button type="button" class="btn btn-primary" id="checkout-btn">
+              Checkout Pesanan
+            </button>
+            <button type="button" class="btn btn-outline" id="clear-cart-btn">
+              Kosongkan
+            </button>
+          </div>
+        </div>
+      </aside>
+      <!-- Shopping Cart end -->
+    </nav>
+    <!-- Navbar end -->
+
+    <!-- [FITUR: HERO BANNER] Tampilan utama dengan tombol CTA & ringkasan keunggulan kedai -->
+    <section class="hero" id="home">
+      <div class="hero-bg-layer"></div>
+      <main class="content">
+        <span class="hero-badge">Specialty Coffee • Proppo, Pamekasan</span>
+        <h1>Mari Nikmati Secangkir <span>Kopi</span></h1>
+        <p>
+          Temukan kehangatan dan ketenangan di setiap tegukan kopi pilihan terbaik kami —
+          disangrai segar dari biji kopi lokal Nusantara untuk menemani hari Anda.
+        </p>
+        <div class="hero-actions">
+          <a href="#menu" class="cta">Jelajahi Menu</a>
+          <a href="#products" class="cta cta-secondary">Biji Kopi Kemasan</a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-item">
+            <strong>100%</strong>
+            <span>Biji Lokal Pilihan</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <strong>Diskon 50%</strong>
+            <span>Tiap Tanggal 11 &amp; 12</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <strong>4.9 / 5</strong>
+            <span>Ulasan Pelanggan</span>
+          </div>
+        </div>
+      </main>
+    </section>
+    <!-- Hero Section end -->
+
+    <!-- [FITUR: TENTANG KAMI] Cerita kedai dan 3 kartu keunggulan Kopi Bingung -->
+    <section id="about" class="about">
+      <div class="section-header">
+        <span class="section-subtitle">Cerita Kami</span>
+        <h2><span>Tentang</span> Kami</h2>
+      </div>
+
+      <div class="row">
+        <div class="about-img">
+          <img
+            src="gambar/tentang-kami.jpg"
+            onerror="this.src='https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80'"
+            alt="Suasana penyeduhan kopi di Kopi Bingung"
+          />
+        </div>
+        <div class="content">
+          <h3>Kenapa memilih kopi kami?</h3>
+          <p>
+            Kami mengolah biji kopi pilihan langsung dari petani lokal Nusantara dengan
+            proses sangrai yang presisi untuk menjaga cita rasa autentik di setiap batch.
+          </p>
+          <p>
+            Setiap cangkir disajikan dengan penuh ketelitian guna menemani waktu santai,
+            diskusi hangat, maupun produktivitas harian Anda di Pamekasan.
+          </p>
+
+          <div class="about-features">
+            <div class="feature-item">
+              <div class="feature-icon"><i data-feather="coffee"></i></div>
+              <div>
+                <h4>Freshly Roasted</h4>
+                <p>Disangrai rutin dalam jumlah kecil agar aroma tetap terjaga.</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon"><i data-feather="percent"></i></div>
+              <div>
+                <h4>Promo Bulanan 11–12</h4>
+                <p>Diskon otomatis 50% setiap tanggal 11 dan 12 di semua menu &amp; produk.</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon"><i data-feather="map-pin"></i></div>
+              <div>
+                <h4>Suasana Nyaman</h4>
+                <p>Ruang hangat dengan akses Wi-Fi cepat untuk kerja atau bersantai.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- About Section end -->
+
+    <!-- [FITUR: MENU & FILTER KATEGORI] Daftar minuman kopi yang dirender dinamis oleh js/script.js -->
+    <!-- [FITUR: PROMO 50% TANGGAL 11 & 12] Banner otomatis aktif tiap tgl 11 & 12 + tombol simulasi demo -->
+    <div class="promo-banner" id="promo-banner">
+      <div class="promo-banner-content">
+        <span class="promo-pill" id="promo-pill">PROMO BULANAN</span>
+        <p id="promo-text">
+          Setiap tanggal 11 &amp; 12 diskon <strong>50%</strong> untuk semua menu &amp; produk!
+        </p>
+      </div>
+      <button
+        type="button"
+        class="promo-sim-btn"
+        id="toggle-promo-sim"
+        title="Aktifkan/nonaktifkan simulasi diskon tanggal 11–12 untuk demo"
+      >
+        Simulasi Tgl 11–12
+      </button>
+    </div>
+
+    <section id="menu" class="menu">
+      <div class="section-header">
+        <span class="section-subtitle">Seduhan Segar</span>
+        <h2><span>Menu</span> Kami</h2>
+        <p>
+          Pilihan minuman kopi klasik hingga racikan spesial yang siap menyegarkan hari Anda.
+        </p>
+      </div>
+
+      <div class="filter-tabs" id="menu-filters" role="tablist" aria-label="Filter kategori menu">
+        <button type="button" class="filter-btn active" data-category="semua">Semua</button>
+        <button type="button" class="filter-btn" data-category="klasik">Kopi Klasik</button>
+        <button type="button" class="filter-btn" data-category="susu">Berbasis Susu</button>
+        <button type="button" class="filter-btn" data-category="spesial">Racikan Spesial</button>
+        <button type="button" class="filter-btn" data-category="cemilan">Cemilan</button>
+      </div>
+
+      <div class="search-status" id="search-status" hidden></div>
+
+      <div class="row" id="menu-grid">
+        <!-- Dirender dinamis oleh js/script.js -->
+      </div>
+    </section>
+    <!-- Menu Section end -->
+
+    <!-- [FITUR: PRODUK BIJI KOPI] Daftar biji kopi kemasan 250g dengan tombol tambah keranjang & detail -->
+    <section class="products" id="products">
+      <div class="section-header">
+        <span class="section-subtitle">Seduh di Rumah</span>
+        <h2><span>Produk Unggulan</span> Kami</h2>
+        <p>
+          Nikmati racikan biji kopi pilihan terbaik kami dalam kemasan 250g yang siap Anda
+          seduh sendiri di rumah.
+        </p>
+      </div>
+
+      <div class="row" id="products-grid">
+        <!-- Dirender dinamis oleh js/script.js -->
+      </div>
+    </section>
+    <!-- Products Section end -->
+
+    <!-- [FITUR: LACAK STATUS PESANAN] Pembeli dapat melacak status pesanannya berdasarkan ID KB-... -->
+    <section id="track" class="track-section">
+      <div class="section-header">
+        <span class="section-subtitle">Cek Real-Time</span>
+        <h2><span>Lacak</span> Pesanan</h2>
+        <p>Masukkan ID Pesanan Anda (contoh: KB-20261231-123) untuk melihat status terbaru dari database.</p>
+      </div>
+
+      <div class="track-card">
+        <form id="track-form" class="track-form" novalidate>
+          <div class="input-group track-input-group">
+            <i data-feather="search"></i>
+            <input
+              type="text"
+              id="track-order-input"
+              placeholder="Masukkan ID Pesanan (KB-...)"
+              autocomplete="off"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-primary">Lacak Status</button>
+        </form>
+        <div id="track-result" class="track-result" hidden></div>
+      </div>
+    </section>
+    <!-- Track Order Section end -->
+
+    <!-- [FITUR: TESTIMONI & RATING PELANGGAN] Menampilkan ulasan & form kirim bintang/komentar baru -->
+    <section id="reviews" class="reviews-section">
+      <div class="section-header">
+        <span class="section-subtitle">Kata Mereka</span>
+        <h2><span>Ulasan</span> Pelanggan</h2>
+        <p>Rata-rata penilaian: <strong id="avg-rating-text">4.9 / 5</strong> dari pelanggan Kopi Bingung.</p>
+      </div>
+
+      <div class="reviews-layout">
+        <div class="reviews-grid" id="reviews-grid">
+          <!-- Dirender dinamis oleh js/script.js -->
+        </div>
+
+        <form id="review-form" class="review-form" novalidate>
+          <h3>Tulis Ulasan Anda</h3>
+          <div class="form-field">
+            <label for="review-name">Nama</label>
+            <input type="text" id="review-name" placeholder="Nama Anda" required />
+          </div>
+          <div class="form-field">
+            <label>Rating</label>
+            <div class="rating-picker" id="rating-picker" aria-label="Pilih rating bintang">
+              <button type="button" data-rate="1" class="rate-star active">★</button>
+              <button type="button" data-rate="2" class="rate-star active">★</button>
+              <button type="button" data-rate="3" class="rate-star active">★</button>
+              <button type="button" data-rate="4" class="rate-star active">★</button>
+              <button type="button" data-rate="5" class="rate-star active">★</button>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="review-comment">Komentar</label>
+            <textarea id="review-comment" rows="3" placeholder="Bagikan pengalaman ngopi Anda..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Kirim Ulasan</button>
+        </form>
+      </div>
+    </section>
+    <!-- Reviews Section end -->
+
+    <!-- [FITUR: KONTAK & LOKASI] Kartu info kedai, embed Google Maps Pamekasan & form kirim pesan -->
+    <section id="contact" class="contact">
+      <div class="section-header">
+        <span class="section-subtitle">Hubungi Kami</span>
+        <h2><span>Kontak</span> Kami</h2>
+        <p>
+          Kunjungi kedai kami di Kecamatan Proppo, Pamekasan atau hubungi kami langsung lewat
+          WhatsApp untuk pemesanan dan reservasi meja.
+        </p>
+      </div>
+
+      <div class="contact-info-grid">
+        <div class="info-card">
+          <div class="info-icon"><i data-feather="map-pin"></i></div>
+          <div>
+            <h4>Alamat Kedai</h4>
+            <p>Kec. Proppo, Kab. Pamekasan, Jawa Timur</p>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="info-icon"><i data-feather="clock"></i></div>
+          <div>
+            <h4>Jam Operasional</h4>
+            <p>Setiap Hari, 08:00 – 23:00 WIB</p>
+          </div>
+        </div>
+        <div class="info-card">
+          <div class="info-icon"><i data-feather="phone"></i></div>
+          <div>
+            <h4>WhatsApp / Telepon</h4>
+            <p>+62 877-2813-8386</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <iframe
+          title="Lokasi Kopi Bingung di Kecamatan Proppo, Pamekasan"
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d63331.42815711685!2d113.3852845!3d-7.1714825!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd77f0c7f22e91f%3A0x4027a76e3530080!2sKec.%20Proppo%2C%20Kabupaten%20Pamekasan%2C%20Jawa%20Timur!5e0!3m2!1sid!2sid!4v1700000000000!5m2!1sid!2sid"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          class="map map-full"
+        ></iframe>
+      </div>
+      <div class="contact-cta-wrap">
+        <a
+          href="https://wa.me/6287728138386?text=Halo%20Kopi%20Bingung%2C%20saya%20ingin%20bertanya%20tentang%20menu%20atau%20reservasi."
+          target="_blank"
+          rel="noopener"
+          class="btn btn-whatsapp"
+          id="direct-wa-btn"
+        >
+          <i data-feather="message-circle"></i>
+          <span>Chat WhatsApp Langsung</span>
+        </a>
+      </div>
+    </section>
+    <!-- Contact Section end -->
+
+    <!-- [FITUR: FOOTER] Media sosial, tautan navigasi cepat & identitas mahasiswa (Nama / NIM) -->
+    <footer>
+      <div class="socials">
+        <a href="https://instagram.com" target="_blank" rel="noopener" aria-label="Instagram">
+          <i data-feather="instagram"></i>
+        </a>
+        <a href="https://twitter.com" target="_blank" rel="noopener" aria-label="Twitter">
+          <i data-feather="twitter"></i>
+        </a>
+        <a href="https://facebook.com" target="_blank" rel="noopener" aria-label="Facebook">
+          <i data-feather="facebook"></i>
+        </a>
+      </div>
+
+      <div class="links">
+        <a href="#home">Home</a>
+        <a href="#about">Tentang Kami</a>
+        <a href="#menu">Menu</a>
+        <a href="#products">Produk</a>
+        <a href="#contact">Kontak</a>
+      </div>
+
+      <div class="credit">
+        <p>Created by <a href="#home">Kopi Bingung</a> | &copy; 2026–2027.</p>
+        <p class="student-meta">UAS Pemrograman Web — Ahmad Juwaini (20251220051)</p>
+      </div>
+    </footer>
+    <!-- Footer end -->
+
+    <!-- [FITUR: MODAL DETAIL PRODUK] Popup dinamis info lengkap biji kopi, rating, qty & tombol tambah -->
+    <div class="modal" id="item-detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-container">
+        <button type="button" class="close-icon" id="close-detail-modal" aria-label="Tutup detail produk">
+          <i data-feather="x"></i>
+        </button>
+        <div class="modal-content">
+          <img id="modal-img" src="" alt="Detail produk" />
+          <div class="product-content">
+            <span class="modal-tag" id="modal-tag">Biji Kopi • 250g</span>
+            <h3 id="modal-title">Nama Produk</h3>
+            <p id="modal-desc">Deskripsi produk.</p>
+            <div class="modal-specs" id="modal-specs"></div>
+            <div class="product-stars" id="modal-stars"></div>
+            <div class="product-price" id="modal-price"></div>
+            <div class="modal-actions">
+              <div class="qty-control">
+                <button type="button" id="modal-qty-minus" aria-label="Kurangi jumlah">−</button>
+                <span id="modal-qty">1</span>
+                <button type="button" id="modal-qty-plus" aria-label="Tambah jumlah">+</button>
+              </div>
+              <button type="button" class="btn btn-primary" id="modal-add-to-cart">
+                <i data-feather="shopping-cart"></i>
+                <span>Tambah ke Keranjang</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Box Item Detail end -->
+
+    <!-- [FITUR: MODAL CHECKOUT] Ringkasan pesanan, input pemesan, simpan ke database & tombol WhatsApp -->
+    <div class="modal" id="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+      <div class="modal-container modal-container-sm">
+        <button type="button" class="close-icon" id="close-checkout-modal" aria-label="Tutup checkout">
+          <i data-feather="x"></i>
+        </button>
+        <h3 id="checkout-title">Konfirmasi Pesanan</h3>
+        <div class="checkout-summary" id="checkout-summary"></div>
+
+        <form id="checkout-form" novalidate>
+          <div class="form-field">
+            <label for="checkout-name">Nama Pemesan</label>
+            <input type="text" id="checkout-name" placeholder="Masukkan nama Anda" required />
+          </div>
+          <div class="form-field">
+            <label for="checkout-phone">No. HP / Meja (Opsional)</label>
+            <input
+              type="text"
+              id="checkout-phone"
+              placeholder="Contoh: 0812xxxx atau Meja 04"
+            />
+          </div>
+          <div class="form-field">
+            <label for="checkout-method">Metode Pemesanan</label>
+            <select id="checkout-method">
+              <option value="Dine-in">Dine-in (Makan di Tempat)</option>
+              <option value="Take Away">Take Away (Ambil di Kedai)</option>
+              <option value="Delivery">Delivery (Pamekasan Sekitar)</option>
+            </select>
+          </div>
+          <!-- [FITUR: METODE PEMBAYARAN] Pilihan DANA, GoPay, dan QRIS beserta instruksi bayar -->
+          <div class="form-field">
+            <label>Metode Pembayaran</label>
+            <div class="payment-options" id="payment-options">
+              <label class="payment-card active">
+                <input type="radio" name="payment-method" value="QRIS" checked />
+                <span class="payment-title">QRIS</span>
+                <span class="payment-sub">Scan semua e-wallet</span>
+              </label>
+              <label class="payment-card">
+                <input type="radio" name="payment-method" value="DANA" />
+                <span class="payment-title">DANA</span>
+                <span class="payment-sub">Transfer saldo</span>
+              </label>
+              <label class="payment-card">
+                <input type="radio" name="payment-method" value="GoPay" />
+                <span class="payment-title">GoPay</span>
+                <span class="payment-sub">Transfer saldo</span>
+              </label>
+            </div>
+            <div class="payment-instruction" id="payment-instruction">
+              <!-- Diisi dinamis oleh js/script.js sesuai metode pembayaran -->
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="checkout-note">Catatan Pesanan (Opsional)</label>
+            <input
+              type="text"
+              id="checkout-note"
+              placeholder="Contoh: less sugar, es dipisah..."
+            />
+          </div>
+          <div class="checkout-actions">
+            <button type="submit" class="btn btn-primary" id="submit-checkout-btn">
+              Simpan &amp; Konfirmasi
+            </button>
+            <a
+              href="#"
+              target="_blank"
+              rel="noopener"
+              class="btn btn-whatsapp"
+              id="whatsapp-order-btn"
+            >
+              Pesan via WhatsApp
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+    <!-- Modal Box Checkout end -->
+
+    <!-- [FITUR: DATABASE PESANAN MASUK] Dashboard kelola pesanan (status, statistik pendapatan, export CSV, hapus) -->
+    <div class="modal" id="orders-db-modal" role="dialog" aria-modal="true" aria-labelledby="orders-db-title">
+      <div class="modal-container modal-container-lg">
+        <button type="button" class="close-icon" id="close-orders-modal" aria-label="Tutup database pesanan">
+          <i data-feather="x"></i>
+        </button>
+
+        <div class="orders-header">
+          <div>
+            <span class="db-status-badge" id="db-status-badge">Menghubungkan...</span>
+            <h3 id="orders-db-title">Database Pesanan Masuk</h3>
+            <p class="orders-subtitle">
+              Tersinkronisasi otomatis dengan Supabase (dengan cadangan lokal jika URL/Key belum diisi).
+            </p>
+          </div>
+          <div class="orders-toolbar">
+            <button type="button" class="btn btn-secondary-sm" id="refresh-orders-btn">
+              <i data-feather="refresh-cw"></i>
+              <span>Refresh</span>
+            </button>
+            <button type="button" class="btn btn-secondary-sm" id="export-csv-btn">
+              <i data-feather="download"></i>
+              <span>Export CSV</span>
+            </button>
+            <button type="button" class="btn btn-outline-sm" id="clear-orders-btn">
+              <i data-feather="trash-2"></i>
+              <span>Hapus Semua</span>
+            </button>
+            <button type="button" class="btn btn-outline-sm" id="orders-admin-logout-btn">
+              <i data-feather="log-out"></i>
+              <span>Keluar Admin</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="orders-stats-grid" id="orders-stats">
+          <!-- Dirender dinamis oleh js/script.js -->
+        </div>
+
+        <div class="orders-filter-row" id="orders-status-filters">
+          <button type="button" class="filter-btn active" data-order-status="semua">Semua</button>
+          <button type="button" class="filter-btn" data-order-status="Menunggu">Menunggu</button>
+          <button type="button" class="filter-btn" data-order-status="Diproses">Diproses</button>
+          <button type="button" class="filter-btn" data-order-status="Selesai">Selesai</button>
+          <button type="button" class="filter-btn" data-order-status="Dibatalkan">Dibatalkan</button>
+        </div>
+
+        <div class="orders-list" id="orders-list">
+          <!-- Dirender dinamis oleh js/script.js -->
+        </div>
+      </div>
+    </div>
+    <!-- Modal Box Database Pesanan end -->
+
+    <!-- [FITUR: MODAL TERIMA KASIH & AKSES WIFI] Muncul otomatis setelah pesanan dikonfirmasi -->
+    <div class="modal" id="thankyou-modal" role="dialog" aria-modal="true" aria-labelledby="thankyou-title">
+      <div class="modal-container modal-container-sm thankyou-container">
+        <button type="button" class="close-icon" id="close-thankyou-modal" aria-label="Tutup ucapan terima kasih">
+          <i data-feather="x"></i>
+        </button>
+
+        <div class="thankyou-icon-wrap">
+          <i data-feather="check-circle"></i>
+        </div>
+        <h3 id="thankyou-title">Terima Kasih atas Pesanan Anda!</h3>
+        <p class="thankyou-message" id="thankyou-message">
+          Pesanan Anda sedang kami siapkan dengan sepenuh hati.
+        </p>
+
+        <div class="thankyou-receipt" id="thankyou-receipt">
+          <!-- Ringkasan Order ID, metode, & total bayar diisi oleh js/script.js -->
+        </div>
+
+        <!-- [FITUR: AKSES & QR WIFI KEDAI] Khusus pembeli yang sudah memesan -->
+        <div class="wifi-card" id="wifi-card">
+          <div class="wifi-card-header">
+            <i data-feather="wifi"></i>
+            <span>Akses Wi-Fi Gratis Pelanggan</span>
+          </div>
+          <div class="wifi-card-body">
+            <div class="wifi-qr-box" id="wifi-qr-box">
+              <!-- QR Wi-Fi dirender dinamis oleh js/script.js -->
+            </div>
+            <div class="wifi-credentials">
+              <div class="wifi-field">
+                <span>Nama Wi-Fi (SSID)</span>
+                <strong id="wifi-ssid">KopiBingung_Guest</strong>
+              </div>
+              <div class="wifi-field">
+                <span>Password Wi-Fi</span>
+                <strong id="wifi-password">ngopisantai2027</strong>
+              </div>
+              <button type="button" class="copy-pay-btn" id="copy-wifi-btn">
+                Salin Password
+              </button>
+              <p class="wifi-hint">Scan QR dengan kamera HP untuk langsung terhubung ke Wi-Fi kedai.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="thankyou-actions">
+          <button type="button" class="btn btn-primary" id="thankyou-print-btn">
+            <i data-feather="printer"></i>
+            <span>Cetak Struk</span>
+          </button>
+          <button type="button" class="btn btn-outline" id="thankyou-view-orders-btn">
+            Database Pesanan
+          </button>
+          <button type="button" class="btn btn-outline" id="thankyou-done-btn">
+            Selesai
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Ucapan Terima Kasih end -->
+
+    <!-- [FITUR: AKUN PELANGGAN & LOGIN ADMIN] Mode pelanggan ringan + akses admin ke Database Pesanan -->
+    <div class="modal" id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+      <div class="modal-container modal-container-sm">
+        <button type="button" class="close-icon" id="close-account-modal" aria-label="Tutup modal akun">
+          <i data-feather="x"></i>
+        </button>
+        <h3 id="account-modal-title">Selamat Datang di Kopi Bingung</h3>
+
+        <div class="account-tabs" role="tablist">
+          <button type="button" class="account-tab active" data-account-tab="customer">Pelanggan</button>
+          <button type="button" class="account-tab" data-account-tab="admin">Admin Kedai</button>
+        </div>
+
+        <!-- Panel Pelanggan -->
+        <div id="account-panel-customer" class="account-panel">
+          <form id="customer-login-form" novalidate>
+            <p class="account-desc">Masuk cepat agar nama &amp; nomor HP otomatis terisi saat pesan kopi, serta bisa melihat riwayat pesanan Anda.</p>
+            <div class="form-field">
+              <label for="customer-acc-name">Nama Lengkap</label>
+              <input type="text" id="customer-acc-name" placeholder="Contoh: Budi Santoso" required />
+            </div>
+            <div class="form-field">
+              <label for="customer-acc-phone">No. HP / WhatsApp</label>
+              <input type="text" id="customer-acc-phone" placeholder="Contoh: 0812xxxx" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%">Masuk sebagai Pelanggan</button>
+          </form>
+
+          <div id="customer-profile-view" hidden>
+            <div class="account-profile-box">
+              <div>
+                <span class="role-badge role-customer">Pelanggan</span>
+                <h4 id="customer-profile-name">-</h4>
+                <p id="customer-profile-phone">-</p>
+              </div>
+              <button type="button" class="btn btn-outline-sm" id="customer-logout-btn">Keluar</button>
+            </div>
+            <h4 class="account-history-title">Riwayat Pesanan Saya</h4>
+            <div id="customer-history-list" class="account-history-list"></div>
+          </div>
+        </div>
+
+        <!-- Panel Admin -->
+        <div id="account-panel-admin" class="account-panel" hidden>
+          <form id="admin-login-form" novalidate>
+            <p class="account-desc">Login khusus admin kedai untuk mengelola <strong>Database Pesanan Masuk</strong>, ubah status, dan export CSV.</p>
+            <div class="form-field">
+              <label for="admin-username">Username Admin</label>
+              <input type="text" id="admin-username" placeholder="Masukkan username" autocomplete="username" required />
+            </div>
+            <div class="form-field">
+              <label for="admin-password">Password Admin</label>
+              <input type="password" id="admin-password" placeholder="Masukkan password" autocomplete="current-password" required />
+            </div>
+            <p class="account-hint">Akun demo Admin: <code>admin</code> / <code>1234</code></p>
+            <button type="submit" class="btn btn-primary" style="width:100%">Masuk sebagai Admin</button>
+          </form>
+
+          <div id="admin-profile-view" hidden>
+            <div class="account-profile-box">
+              <div>
+                <span class="role-badge role-admin">Admin Aktif</span>
+                <h4>Pengelola Kopi Bingung</h4>
+                <p>Akses penuh Database Pesanan &amp; Export CSV</p>
+              </div>
+            </div>
+            <div class="checkout-actions">
+              <button type="button" class="btn btn-primary" id="admin-open-db-btn">Buka Database Pesanan</button>
+              <button type="button" class="btn btn-outline" id="admin-logout-btn">Keluar Admin</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Akun end -->
+
+    <!-- [FITUR: BACK TO TOP] Tombol melayang untuk kembali ke bagian paling atas halaman -->
+    <button type="button" class="back-to-top" id="back-to-top" aria-label="Kembali ke atas">
+      <i data-feather="arrow-up"></i>
+    </button>
+
+    <!-- [FITUR: NOTIFIKASI TOAST] Wadah pesan pop-up kecil untuk setiap aksi pengguna -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <!-- Feather Icons -->
+    <script>
+      feather.replace();
+    </script>
+
+    <!-- [FITUR: LOGIKA JAVASCRIPT] Script utama seluruh interaksi & koneksi Supabase -->
+    <script src="js/script.js"></script>
+  </body>
+</html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Masuk — Kopi Bingung</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Jika sudah pernah login sebagai pelanggan atau admin, langsung arahkan ke dashboard utama
+      if (
+        localStorage.getItem('kopi_bingung_customer_v1') ||
+        localStorage.getItem('kopi_bingung_admin_v1') === 'true'
+      ) {
+        window.location.replace('index.html');
+      }
+      // Terapkan tema tersimpan (light / dark)
+      const savedTheme = localStorage.getItem('kopi_bingung_theme_v1') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    <style>
+      :root {
+        --primary: #9c6b3f;
+        --primary-hover: #7f542e;
+        --bg: #faf8f5;
+        --card-bg: #ffffff;
+        --text: #1f1c19;
+        --text-muted: #6e675f;
+        --border: #ebe5dd;
+        --danger: #c94a42;
+        --danger-soft: rgba(201, 74, 66, 0.12);
+        --shadow-lg: 0 22px 48px rgba(31, 28, 25, 0.14);
+      }
+
+      [data-theme='dark'] {
+        --primary: #c89566;
+        --primary-hover: #d8a97b;
+        --bg: #14100d;
+        --card-bg: #1e1814;
+        --text: #f5eee6;
+        --text-muted: #b5a79a;
+        --border: #332922;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Poppins', sans-serif;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background:
+          linear-gradient(
+            rgba(250, 248, 245, 0.88),
+            rgba(250, 248, 245, 0.92)
+          ),
+          url('gambar/header-bg.jpg') center/cover no-repeat,
+          var(--bg);
+        color: var(--text);
+      }
+
+      [data-theme='dark'] body {
+        background:
+          linear-gradient(
+            rgba(20, 16, 13, 0.9),
+            rgba(20, 16, 13, 0.94)
+          ),
+          url('gambar/header-bg.jpg') center/cover no-repeat,
+          var(--bg);
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 440px;
+        background-color: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 32px 28px;
+        box-shadow: var(--shadow-lg);
+      }
+
+      .brand {
+        text-align: center;
+        margin-bottom: 22px;
+      }
+
+      .brand-logo {
+        font-family: 'Playfair Display', serif;
+        font-size: 2rem;
+        font-weight: 700;
+        font-style: italic;
+        color: var(--text);
+      }
+
+      .brand-logo span {
+        color: var(--primary);
+      }
+
+      .brand p {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        margin-top: 6px;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        background-color: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 4px;
+        margin-bottom: 20px;
+      }
+
+      .tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 600;
+        padding: 10px 12px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .tab-btn.active {
+        background-color: var(--primary);
+        color: #fff;
+      }
+
+      .field {
+        margin-bottom: 14px;
+      }
+
+      .field label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-bottom: 6px;
+        color: var(--text);
+      }
+
+      .field input {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 0.95rem;
+        outline: none;
+      }
+
+      .field input:focus {
+        border-color: var(--primary);
+      }
+
+      .desc {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-bottom: 16px;
+        line-height: 1.5;
+      }
+
+      .hint {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin: -4px 0 14px;
+      }
+
+      .hint code {
+        background-color: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--primary);
+        padding: 2px 6px;
+        border-radius: 5px;
+        font-weight: 600;
+      }
+
+      .error-box {
+        display: none;
+        background-color: var(--danger-soft);
+        color: var(--danger);
+        font-size: 0.84rem;
+        font-weight: 500;
+        padding: 10px 12px;
+        border-radius: 10px;
+        margin-bottom: 14px;
+      }
+
+      .submit-btn {
+        width: 100%;
+        padding: 12px 18px;
+        border: none;
+        border-radius: 10px;
+        background-color: var(--primary);
+        color: #fff;
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.15s ease;
+      }
+
+      .submit-btn:hover {
+        background-color: var(--primary-hover);
+        transform: translateY(-1px);
+      }
+
+      .footer-note {
+        text-align: center;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="login-card">
+      <div class="brand">
+        <div class="brand-logo">Kopi<span> Bingung</span>.</div>
+        <p>Silakan masuk untuk mengakses menu &amp; pemesanan</p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="customer">Pelanggan</button>
+        <button type="button" class="tab-btn" data-tab="admin">Admin Kedai</button>
+      </div>
+
+      <div class="error-box" id="error-box"></div>
+
+      <!-- Form Login Pelanggan -->
+      <form id="customer-form" novalidate>
+        <p class="desc">Cukup masukkan nama dan nomor HP/WhatsApp untuk mulai memesan kopi.</p>
+        <div class="field">
+          <label for="cust-name">Nama Lengkap</label>
+          <input type="text" id="cust-name" placeholder="Contoh: Budi Santoso" required />
+        </div>
+        <div class="field">
+          <label for="cust-phone">No. HP / WhatsApp</label>
+          <input type="tel" id="cust-phone" placeholder="Contoh: 0812xxxx" required />
+        </div>
+        <button type="submit" class="submit-btn">Masuk &amp; Lihat Menu</button>
+      </form>
+
+      <!-- Form Login Admin -->
+      <form id="admin-form" hidden novalidate>
+        <p class="desc">Masuk sebagai admin kedai untuk mengelola Database Pesanan &amp; export CSV.</p>
+        <div class="field">
+          <label for="adm-user">Username Admin</label>
+          <input type="text" id="adm-user" placeholder="admin" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="adm-pass">Password Admin</label>
+          <input type="password" id="adm-pass" placeholder="Masukkan password" autocomplete="current-password" required />
+        </div>
+        <p class="hint">Akun demo Admin: <code>admin</code> / <code>1234</code></p>
+        <button type="submit" class="submit-btn">Masuk sebagai Admin</button>
+      </form>
+
+      <p class="footer-note">Kopi Bingung • Kec. Proppo, Pamekasan</p>
+    </main>
+
+    <script>
+      const CUSTOMER_ACCOUNT_KEY = 'kopi_bingung_customer_v1';
+      const ADMIN_SESSION_KEY = 'kopi_bingung_admin_v1';
+      const ADMIN_CREDENTIALS = {
+        username: 'admin',
+        password: '1234',
+      };
+
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const custForm = document.querySelector('#customer-form');
+      const admForm = document.querySelector('#admin-form');
+      const errorBox = document.querySelector('#error-box');
+
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.style.display = 'block';
+      }
+
+      function clearError() {
+        errorBox.textContent = '';
+        errorBox.style.display = 'none';
+      }
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          clearError();
+          tabBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.dataset.tab;
+          custForm.hidden = tab !== 'customer';
+          admForm.hidden = tab !== 'admin';
+        });
+      });
+
+      custForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearError();
+        const name = document.querySelector('#cust-name').value.trim();
+        const phone = document.querySelector('#cust-phone').value.trim();
+        if (!name || !phone) {
+          showError('Mohon isi nama lengkap dan nomor HP terlebih dahulu.');
+          return;
+        }
+        localStorage.setItem(CUSTOMER_ACCOUNT_KEY, JSON.stringify({ name, phone }));
+        window.location.replace('index.html');
+      });
+
+      admForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearError();
+        const user = document.querySelector('#adm-user').value.trim();
+        const pass = document.querySelector('#adm-pass').value;
+        if (user === ADMIN_CREDENTIALS.username && pass === ADMIN_CREDENTIALS.password) {
+          localStorage.setItem(ADMIN_SESSION_KEY, 'true');
+          window.location.replace('index.html');
+        } else {
+          showError('Username atau password admin salah.');
+        }
+      });
+    </script>
+  </body>
+</html>
